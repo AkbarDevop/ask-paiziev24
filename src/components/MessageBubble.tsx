@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import type { UIMessage } from "@ai-sdk/react";
 import ReactMarkdown from "react-markdown";
 import { AkmalAvatar } from "./AkmalAvatar";
@@ -182,13 +182,13 @@ export function MessageBubble({ message, lang = "en", isStreaming = false }: Mes
 
   const timestamp = timeAgo(new Date(createdAt));
 
-  const handleCopy = useCallback(async () => {
+  const handleCopy = async () => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
-  }, [text]);
+  };
 
-  const handleShare = useCallback(async () => {
+  const handleShare = async () => {
     const shareData = {
       title: "Ask Akmal",
       text: `Akmal Paiziev: "${text.slice(0, 280)}${text.length > 280 ? "..." : ""}"`,
@@ -207,7 +207,7 @@ export function MessageBubble({ message, lang = "en", isStreaming = false }: Mes
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     }
-  }, [text]);
+  };
 
   if (!text) return null;
 
