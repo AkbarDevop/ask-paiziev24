@@ -45,30 +45,43 @@ function sanitizeInput(body: unknown): {
     return { ok: false, error: `Too many messages (max ${MAX_MESSAGES})` };
   }
 
-  const messages = raw.map(
-    (m: unknown) => {
-      const msg = m as {
-        role?: string;
-        content?: string;
-        parts?: { type: string; text: string }[];
-      };
-      const role = msg.role === "assistant" ? "assistant" as const : "user" as const;
-      let content =
-        typeof msg.content === "string"
-          ? msg.content
-          : (msg.parts
-              ?.filter((p) => p.type === "text")
-              .map((p) => p.text)
-              .join("") ?? "");
-
-      // Truncate overly long messages
-      if (content.length > MAX_MESSAGE_LENGTH) {
-        content = content.slice(0, MAX_MESSAGE_LENGTH);
-      }
-
-      return { role, content };
+  const messages: { role: "user" | "assistant"; content: string }[] = [];
+  for (const m of raw) {
+    // Reject null / primitive entries instead of crashing on `m.role`.
+    if (!m || typeof m !== "object") {
+      return { ok: false, error: "Each message must be an object" };
     }
-  );
+    const msg = m as { role?: unknown; content?: unknown; parts?: unknown };
+    const role = msg.role === "assistant" ? "assistant" as const : "user" as const;
+
+    let content = "";
+    if (typeof msg.content === "string") {
+      content = msg.content;
+    } else if (Array.isArray(msg.parts)) {
+      content = msg.parts
+        .filter(
+          (p): p is { type: "text"; text: string } =>
+            !!p && typeof p === "object" &&
+            (p as { type?: unknown }).type === "text" &&
+            typeof (p as { text?: unknown }).text === "string"
+        )
+        .map((p) => p.text)
+        .join("");
+    }
+
+    // Truncate overly long messages
+    if (content.length > MAX_MESSAGE_LENGTH) {
+      content = content.slice(0, MAX_MESSAGE_LENGTH);
+    }
+
+    messages.push({ role, content });
+  }
+
+  // Only spend an embedding + LLM call when there is a real question to answer.
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "user" || !stripLanguageDirective(last.content)) {
+    return { ok: false, error: "The last message must be a non-empty user message" };
+  }
 
   return { ok: true, messages };
 }
