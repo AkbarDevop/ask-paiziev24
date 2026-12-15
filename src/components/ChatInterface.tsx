@@ -196,7 +196,6 @@ export function ChatInterface() {
       }
     } catch {}
     restoredRef.current = true;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const streamAssistantResponse = useCallback(
@@ -260,8 +259,8 @@ export function ChatInterface() {
           const event = JSON.parse(payload) as
             | { type: "source-url"; sourceId: string; sourceType?: string; url?: string; title?: string }
             | { type: "text-start"; id: string }
-            | { type: "text-delta"; id: string; delta: string }
-            | { type: string };
+            | { type: "text-delta"; id: string; delta: string };
+          // Other event types (start, finish, ...) fall through to `default` below.
 
           switch (event.type) {
             case "source-url": {

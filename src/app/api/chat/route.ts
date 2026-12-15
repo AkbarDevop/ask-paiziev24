@@ -732,13 +732,16 @@ export async function POST(req: Request) {
       execute: async ({ writer }) => {
         // Send source data for expandable UI toggle
         for (const src of uniqueSources) {
-          writer.write({
-            type: "source-url",
+          // `sourceType` is an extra field (not part of the AI SDK chunk type)
+          // that ChatInterface reads to label source cards.
+          const sourceChunk = {
+            type: "source-url" as const,
             sourceId: src.id,
             sourceType: src.type,
             url: src.url || src.type,
             title: src.title,
-          });
+          };
+          writer.write(sourceChunk);
         }
 
         const result = streamText({

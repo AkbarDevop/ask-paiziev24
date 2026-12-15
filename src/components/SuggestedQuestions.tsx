@@ -15,7 +15,10 @@ export function SuggestedQuestions({ onSelect, lang }: SuggestedQuestionsProps) 
     setQuestions(getRandomQuestions(lang, 4));
   }, [lang]);
 
+  // Pick questions on the client only: Math.random() during render would make
+  // the server HTML and the first client render disagree (hydration mismatch).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     shuffle();
   }, [shuffle]);
 
